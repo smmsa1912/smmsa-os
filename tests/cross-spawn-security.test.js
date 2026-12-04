@@ -5,6 +5,9 @@ import { readFile } from 'node:fs/promises'
 const lockfile = JSON.parse(
   await readFile(new URL('../package-lock.json', import.meta.url), 'utf8'),
 )
+const manifest = JSON.parse(
+  await readFile(new URL('../package.json', import.meta.url), 'utf8'),
+)
 
 const atLeast = (actual, minimum) => {
   const left = actual.split('.').map(Number)
@@ -22,5 +25,17 @@ test('cross-spawn is locked past GHSA-ghv9-86vm-4v8m', () => {
   assert.ok(
     atLeast(entry.version, '7.1.0'),
     `cross-spawn ${entry.version} is affected by GHSA-ghv9-86vm-4v8m; expected 7.1.0 or newer`,
+  )
+
+  const override = manifest.overrides?.['cross-spawn']
+  assert.equal(
+    typeof override,
+    'string',
+    'package.json must pin cross-spawn so a fresh install cannot resolve below 7.1.0',
+  )
+  const overrideVersion = override.replace(/^[^\d]*/, '')
+  assert.ok(
+    atLeast(overrideVersion, '7.1.0'),
+    `cross-spawn override ${override} allows a version affected by GHSA-ghv9-86vm-4v8m; expected 7.1.0 or newer`,
   )
 })
